@@ -1,0 +1,35 @@
+<header class="practice-intro">
+  <p><a href="/practice">Back to pronunciation practice</a></p>
+  <h1>Accent library</h1>
+  <p>Hear a real speaker read a sentence, then hear the same line in your voice.</p>
+</header>
+<section class="account-card" id="accent-library">
+  <div id="accent-controls" hidden>
+    <label for="accent-language">Guide speaker’s first language</label>
+    <select id="accent-language"></select>
+    <label for="accent-speaker">Guide speaker</label>
+    <select id="accent-speaker"></select>
+    <label for="accent-query">Search sentences</label>
+    <input id="accent-query" type="search" maxlength="140">
+    <label for="accent-prompt">Practice sentence</label>
+    <select id="accent-prompt"></select>
+    <button id="accent-random" type="button">Random sentence</button>
+    <div id="accent-example" hidden>
+      <h2 id="accent-sentence"></h2>
+      <label for="accent-guide">Original guide</label>
+      <audio id="accent-guide" controls preload="none"></audio>
+      <h3>Your voice reference</h3>
+      <p>Read the sentence into your mic or upload a recording of your own voice. You can reuse it as you switch accents.</p>
+      <button id="accent-record" type="button">Record (up to 12 seconds)</button>
+      <button id="accent-stop" type="button" disabled>Stop recording</button>
+      <label for="accent-file">Upload audio (1–60 seconds, up to 10 MB)</label>
+      <input id="accent-file" type="file" accept=".wav,.mp3,.flac,.ogg,audio/wav,audio/mpeg,audio/flac,audio/ogg">
+      <audio id="accent-reference" aria-label="Your recording" controls hidden></audio>
+      <button id="accent-generate" type="button" disabled>Hear it in my voice</button>
+      <audio id="accent-output" aria-label="Personalized guide" controls hidden></audio>
+    </div>
+  </div>
+  <p id="accent-status" role="status" aria-live="polite">Loading the accent library…</p>
+</section>
+<p>Human recordings from <a href="https://psi.engr.tamu.edu/l2-arctic-corpus/">L2-ARCTIC, Zhao et al., Interspeech 2018</a>.
+  <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>. Personalized examples are voice-converted.</p>

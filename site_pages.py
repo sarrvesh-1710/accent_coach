@@ -49,7 +49,7 @@ def header_html(current='/'):
     current = '/' if current == '/practice' else current
     config = load_site_config()
     links = ''.join(f'<a href="{url}"' + (' aria-current="page"' if current == url else '') + f'>{label}</a>'
-                    for url, label in [('/', 'Practice'), ('/profile', 'My profile'), ('/history', 'My history'), ('/help', 'How it works'), ('/privacy', 'Privacy')])
+                    for url, label in [('/', 'Practice'), ('/accent-library', 'Accent Library'), ('/profile', 'My profile'), ('/history', 'My history'), ('/help', 'How it works'), ('/privacy', 'Privacy')])
     return ('<a class="skip-link" href="#main-content">Skip to content</a><header class="site-header">'
             f'<a class="site-brand" href="/" aria-label="{html.escape(config["brand"])} home">'
             '<img src="/site-assets/favicon.svg" alt="" width="36" height="36">'

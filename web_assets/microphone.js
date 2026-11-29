@@ -8,8 +8,8 @@
     const db=rms>0 ? 20*Math.log10(rms) : -90;
     return {level:Math.max(0,Math.min(1,(db+60)/60)),hasSound:db>=-50,loud:peak>=.98};
   }
-  function encodeWav(audio){
-    const frames=Math.min(audio.length,Math.floor(audio.sampleRate*5));
+  function encodeWav(audio,maxSeconds=5){
+    const frames=Math.min(audio.length,Math.floor(audio.sampleRate*maxSeconds));
     if(!frames || !audio.numberOfChannels)throw Error('Empty recording');
     const buffer=new ArrayBuffer(44+frames*2),view=new DataView(buffer);
     const text=(offset,value)=>[...value].forEach((c,i)=>view.setUint8(offset+i,c.charCodeAt(0)));
@@ -26,6 +26,7 @@
   }
   class MicrophoneRecorder{
     constructor(options={}){
+      this.maxSeconds=options.maxSeconds ?? 5;
       this.onState=options.onState || (()=>{});this.onLevel=options.onLevel || (()=>{});
       this.onRecording=options.onRecording || (()=>{});this.onError=options.onError || (()=>{});
       this.deps={mediaDevices:root.navigator?.mediaDevices,AudioContext:root.AudioContext || root.webkitAudioContext,
@@ -76,14 +77,14 @@
         run.stream.getTracks().forEach(track=>track.addEventListener?.('ended',()=>{if(this._current(run))this.stop();}));
         run.started=this.deps.now();run.lastSound=run.started;
         run.recorder.start();this._state('recording');
-        run.timer=this.deps.timer(()=>this.stop(),4900);
+        run.timer=this.deps.timer(()=>this.stop(),this.maxSeconds*1000-100);
         const draw=()=>{
           if(!this._current(run) || this.state!=='recording')return;
           run.analyser.getFloatTimeDomainData(run.samples);
           const now=this.deps.now(),signal=measureLevel(run.samples),elapsed=now-run.started;
           if(signal.hasSound)run.lastSound=now;
           const status=signal.loud ? 'loud' : signal.hasSound ? 'sound' : elapsed>1500 && now-run.lastSound>1000 ? 'quiet' : 'listening';
-          this.onLevel({...signal,status,seconds:Math.min(5,elapsed/1000)});
+          this.onLevel({...signal,status,seconds:Math.min(this.maxSeconds,elapsed/1000)});
           run.frame=this.deps.raf(draw);
         };
         draw();
@@ -115,7 +116,7 @@
         if(!this._current(run))return;
         if(run.error || !run.chunks.length)throw run.error || Error('No audio received');
         const audio=await run.context.decodeAudioData(await new Blob(run.chunks).arrayBuffer());
-        if(this._current(run))this.onRecording(encodeWav(audio));
+        if(this._current(run))this.onRecording(encodeWav(audio,this.maxSeconds));
       }catch(error){if(this._current(run))this.onError('Could not prepare microphone playback. Record again or upload a WAV.');}
       finally{
         await this._cleanup(run);

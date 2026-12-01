@@ -17,6 +17,13 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from starlette.concurrency import run_in_threadpool
 
 ROOT = Path(__file__).resolve().parents[1]
+SURREY = ROOT / 'voice_generation/surrey_guides.zip'
+SURREY_ROWS = {
+    'p226_269': ('They are never here.', '269.wav'),
+    'p226_249': ('I should think so, too.', '249.wav'),
+    'p226_283': ('He looked very sharp.', '283.wav'),
+}
+SURREY_REFS = ('236.wav', '246.wav', '278.wav', '295.wav', '318.wav', '323.wav', '335.wav')
 SPEAKERS = {
     'Arabic': ('ABA', 'SKA', 'YBAA', 'ZHAA'),
     'Mandarin': ('BWC', 'LXC', 'NCC', 'TXHC'),
@@ -67,7 +74,9 @@ def catalog(folder):
 
 def open_catalog():
     setting = os.environ.get('ACCENT_COACH_L2_ARCTIC_DIR')
-    return catalog(Path(setting).expanduser().resolve()) if setting else ({}, {})
+    speakers, clips = catalog(Path(setting).expanduser().resolve()) if setting else ({}, {})
+    surrey = {'code': 'p226', 'language': 'British English (Surrey)', 'voice': 'Male'}
+    return {'p226': surrey, **speakers}, {'p226': (SURREY, SURREY_ROWS), **clips}
 
 
 def clip(archives, speaker, prompt):
@@ -112,7 +121,8 @@ def convert(path, member, members, data):
                 refs.append(str(ref))
             completed = subprocess.run(
                 [str(python), str(ROOT / 'voice_generation/accent_library_worker.py'),
-                 str(kit), str(reference), str(guide), str(result), *refs],
+                 str(kit), str(reference), str(guide), str(result), *refs,
+                 *(['--surrey'] if path == SURREY else [])],
                 cwd=kit, timeout=150, capture_output=True, text=True, encoding='utf-8', errors='replace')
             if completed.returncode == 2:
                 raise HTTPException(422, 'This clip was too quiet or had too little speech. Record again close to the microphone.')
@@ -171,8 +181,12 @@ def add_routes(site, current, require, csrf, read_body, shell):
         preferred = [f'arctic_a{i:04}' for i in (236, 246, 278, 295, 318, 323, 335)]
         keys = dict.fromkeys(preferred + sorted(rows))
         members = [rows[key][1] for key in keys if key != prompt and key in rows][:7]
+        if speaker == 'p226':
+            members = SURREY_REFS
         data = await read_body(request, LIMIT)
         validate_reference(data)
+        if speaker == 'p226' and sf.info(io.BytesIO(data)).duration < 3:
+            raise HTTPException(422, 'Record at least three seconds for the Surrey voice example.')
 
         def generate():
             if not conversion_slot.acquire(blocking=False):

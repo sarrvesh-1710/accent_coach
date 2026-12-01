@@ -26,7 +26,7 @@ def read_audio(path, minimum, maximum):
     return np.clip(x, -1, 1)
 
 
-def sections(x):
+def sections(x, min_frames=25):
     # Find nonquiet frames within each six-second slice. Keep the pauses inside.
     frame = RATE // 50
     padded = np.pad(x, (0, (-len(x)) % frame))
@@ -34,7 +34,7 @@ def sections(x):
     threshold = max(.001, np.percentile(level, 95) * .08)
     for start in range(0, len(level), 300):
         active = np.flatnonzero(level[start:start + 300] > threshold)
-        if len(active) >= 25:
+        if len(active) >= min_frames:
             lo = max(start, start + active[0] - 4) * frame
             hi = min(start + 300, start + active[-1] + 5) * frame
             yield x[lo:hi]
@@ -42,9 +42,11 @@ def sections(x):
 
 
 def main():
-    kit, reference, guide, result, *source_refs = map(Path, sys.argv[1:])
+    surrey = sys.argv[-1] == "--surrey"
+    args = sys.argv[1:-1] if surrey else sys.argv[1:]
+    kit, reference, guide, result, *source_refs = map(Path, args)
     try:
-        target_sections = list(sections(read_audio(reference, 1, 60)))
+        target_sections = list(sections(read_audio(reference, 3 if surrey else 1, 60), 50 if surrey else 25))
         if not target_sections:
             return 2
     except (OSError, ValueError, RuntimeError):

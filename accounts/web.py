@@ -194,6 +194,9 @@ def private_site(data_root=None, analyzer=None, prompts=None, speech=None, gener
             coach_script=f'<script src="/site-assets/result_coach.js?v={coach_version}" defer></script>'
         return content.replace('</head>', meta + coach_meta + f'<link rel="stylesheet" href="/site-assets/accounts.css?v={css_version}"><link rel="stylesheet" href="/site-assets/ui-polish.css?v={polish_version}"><script src="/site-assets/microphone.js?v={js_version}" defer></script><script src="/site-assets/accounts.js?v={js_version}" defer></script>{coach_script}</head>')
 
+    from accounts.accent_library import add_routes
+    add_routes(site, current, require, csrf, read_body, shell)
+
     def auth_page(request, signup=False, error='', status=200):
         token = request.cookies.get('accent_login_csrf') or secrets.token_urlsafe(32)
         if len(token) > 128:
